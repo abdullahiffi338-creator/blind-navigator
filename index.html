@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101820" />
+  <meta name="description" content="A phone-based visual assistance prototype with button-triggered scene descriptions." />
+  <title>Blind Navigator</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">BN</div>
+      <div><p class="eyebrow">PHONE-BASED VISUAL ASSISTANCE</p><h1>Blind Navigator</h1></div>
+      <span class="version">v1.0.0</span>
+    </header>
+
+    <section class="intro panel">
+      <div><p class="eyebrow">ON-DEMAND SCENE DESCRIPTION</p><h2>Look around. Tap Scan Scene. Listen.</h2>
+      <p class="muted">Start the camera and tap Scan Scene whenever you want a description of the current view.</p></div>
+      <div class="privacy-note"><span class="privacy-dot"></span> Camera processing stays in this browser</div>
+    </section>
+
+    <section class="workspace">
+      <div class="camera-panel panel">
+        <div class="section-heading"><div><p class="eyebrow">LIVE CAMERA</p><h2>Environment view</h2></div><span id="cameraStatus" class="status-pill">Camera off</span></div>
+        <div class="camera-frame" id="cameraFrame">
+          <video id="camera" autoplay muted playsinline></video>
+          <canvas id="overlay"></canvas>
+          <div id="cameraPlaceholder" class="camera-placeholder"><div class="camera-icon">◎</div><strong>Camera is not running</strong><span>Start the camera to begin viewing the scene.</span></div>
+          <div class="zone-labels" aria-hidden="true"><span>LEFT</span><span>CENTRE</span><span>RIGHT</span></div>
+        </div>
+        <div class="controls">
+          <button id="startButton" class="button primary">Start camera</button>
+          <button id="scanButton" class="button primary" disabled>Scan Scene</button>
+          <button id="stopButton" class="button secondary" disabled>Stop</button>
+          <button id="voiceButton" class="button ghost">Test voice</button>
+        </div>
+        <p id="runtimeMessage" class="runtime-message" role="status">Load a YOLOv8n COCO ONNX model, then start the camera.</p>
+      </div>
+
+      <aside class="side-column">
+        <section class="panel gesture-panel">
+          <p class="eyebrow">SCAN CONTROL</p><div class="gesture-state"><span class="indicator"></span><strong>Manual scan mode</strong></div>
+          <p class="muted small">Scanning happens only when you press the Scan Scene button. No automatic gesture trigger is used.</p>
+        </section>
+        <section class="panel model-panel">
+          <p class="eyebrow">OBJECT DETECTION MODEL</p><h2>YOLOv8n · COCO</h2>
+          <p class="muted small">Select a YOLOv8n model exported to ONNX with 80 COCO classes. The model runs locally in your browser.</p>
+          <label class="file-button" for="modelFile">Choose ONNX model</label><input id="modelFile" type="file" accept=".onnx,application/octet-stream" />
+          <p id="modelStatus" class="model-status">No model loaded</p>
+          <p class="tiny muted">Model weights are not bundled in this ZIP. See SETUP.md for the exact export command.</p>
+        </section>
+        <section class="panel summary-panel">
+          <p class="eyebrow">LAST SCENE SUMMARY</p><h2 id="summaryHeading">No scan yet</h2>
+          <p id="sceneSummary" class="muted small">Your scene description will appear here after you scan.</p>
+          <div class="summary-stats"><div><strong id="objectCount">0</strong><span>Objects</span></div><div><strong id="personCount">0</strong><span>People</span></div><div><strong id="scanCount">0</strong><span>Scans</span></div></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel detections-panel">
+      <div class="section-heading"><div><p class="eyebrow">DETECTION BREAKDOWN</p><h2>What the camera identified</h2></div><span class="muted tiny">COCO labels</span></div>
+      <div id="detectionList" class="detection-list"><p class="muted small">No objects detected yet.</p></div>
+    </section>
+
+    <footer><p>Blind Navigator · Software prototype · Version 1 (Manual Scan)</p><p>Not a certified mobility aid. Always use established mobility tools and safe travel practices.</p></footer>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
