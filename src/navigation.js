@@ -11,40 +11,28 @@ export function zoneForCenter(x, width) {
 
 export function summarizeDetections(detections, width = 640) {
   const usable = detections.filter(d => d.score >= 0.35);
-  const byZone = { left: [], centre: [], right: [] };
+  const zones = { left: [], centre: [], right: [] };
   for (const d of usable) {
     const [x, , w] = d.box;
-    const zone = zoneForCenter(x + w / 2, width);
-    byZone[zone].push(d);
+    zones[zoneForCenter(x + w / 2, width)].push(d);
   }
-  const describe = (zone) => {
-    const unique = [...new Set(byZone[zone].map(d => d.label))];
-    return unique.slice(0, 3);
-  };
   const people = usable.filter(d => d.label === 'person');
-  const parts = [];
+  if (!usable.length) return { objectCount: 0, peopleCount: 0, spoken: 'I could not identify clear objects in the scene. Move carefully and try another scan.' };
+  const clauses = [];
+  const personZones = ['left', 'centre', 'right'].filter(z => zones[z].some(d => d.label === 'person'));
+  if (personZones.length) clauses.push(`Person detected ${personZones.join(' and ')}`);
   for (const zone of ['left', 'centre', 'right']) {
-    const labels = describe(zone);
-    if (labels.length) parts.push(`${zone}: ${labels.join(', ')}`);
+    const labels = [...new Set(zones[zone].map(d => d.label).filter(x => x !== 'person'))].slice(0, 3);
+    if (labels.length) clauses.push(`${labels.join(' and ')} ${zone}`);
   }
-  const personZones = ['left', 'centre', 'right'].filter(zone => byZone[zone].some(d => d.label === 'person'));
-  const clearer = ['left', 'centre', 'right'].filter(zone => byZone[zone].length === 0);
-  let spoken;
-  if (!usable.length) {
-    spoken = 'I could not identify clear objects in the scene. Move carefully and try another scan.';
-  } else {
-    const clauses = [];
-    if (personZones.length) clauses.push(`Person detected ${personZones.join(' and ')}`);
-    for (const zone of ['left', 'centre', 'right']) {
-      const labels = describe(zone).filter(label => label !== 'person');
-      if (labels.length) clauses.push(`${labels.join(' and ')} ${zone}`);
-    }
-    if (clearer.length) clauses.push(`No recognised objects in the ${clearer.join(' and ')}`);
-    spoken = clauses.join('. ') + '.';
-  }
-  return { byZone, peopleCount: people.length, objectCount: usable.length, spoken, zoneLabels: parts };
+  return { objectCount: usable.length, peopleCount: people.length, spoken: clauses.join('. ') + '.' };
 }
-
-export function shouldSpeak(now, lastSpokenAt, cooldownMs = 7000) {
-  return now - lastSpokenAt >= cooldownMs;
+export function isTwoOpenPalms(hands) {
+  return Array.isArray(hands) && hands.length === 2 && hands.every(h => h?.openPalm === true);
+}
+export function gestureReady(now, startedAt, holdMs = 900) {
+  return startedAt !== null && now - startedAt >= holdMs;
+}
+export function shouldTriggerGesture(now, lastTriggerAt, cooldownMs = 4000) {
+  return now - lastTriggerAt >= cooldownMs;
 }

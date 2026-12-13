@@ -1,46 +1,44 @@
-# Blind Navigator — Version 1 Setup
-
-This is a phone-only, browser-based visual assistance prototype with **manual scanning**. The user starts the camera and taps **Scan Scene** to request a single scene description. It does not use hand-gesture detection.
+# Blind Navigator v1.1 — Build, run and deploy
 
 ## Requirements
+- Node.js 18+ (20 LTS recommended)
+- npm
+- Modern mobile browser with camera access, WebGL/WASM and speech synthesis
+- HTTPS for hosted camera access; localhost is allowed for local development
+- Compatible YOLO ONNX model selected at runtime (not included)
 
-- Node.js 18 or newer
-- A modern browser with camera access and Web Speech API support
-- HTTPS or localhost for camera permission
-- A compatible YOLOv8n COCO ONNX model file (not bundled in this ZIP)
-- Internet access on initial launch for the runtime library loaded from CDN
+## Local run (Windows CMD)
+1. Extract the ZIP.
+2. Open CMD in the extracted `blind-navigator-v1.1-hand-gesture` folder.
+3. Run:
+   ```cmd
+   npm install
+   npm test
+   npm run dev
+   ```
+4. Open the Vite URL shown in the terminal.
+5. Select a compatible YOLO ONNX model, then press Start camera and grant permission.
+6. Hold two open palms in view for about 0.9 seconds to trigger a scan. Use Scan Scene button as fallback.
+7. Press Stop to release the camera and hand detector.
 
-## Install and run
+## Model compatibility
+The preprocessing currently expects a 640×640 RGB float input, normalized 0–1, letterboxed with grey fill. Decoder expects 80 COCO class scores and output shapes such as `[1,84,8400]` or `[1,8400,84]`, with `cx,cy,w,h` followed by class scores. It does not support every YOLO export. If model output has objectness, different dimensions, dynamic input, or different preprocessing, decoder adaptation and validation are needed.
 
-```bash
-npm install
-npm run dev
+## Gesture implementation
+MediaPipe Hand Landmarker runs in VIDEO mode and detects up to two hands. An open palm is estimated from fingertip-to-wrist distances versus PIP-to-wrist distances plus a thumb extension check. Two estimated open palms must remain detected for 900 ms. A 4-second cooldown follows a trigger. This is a pragmatic prototype heuristic, not robustly validated production gesture recognition.
+
+## Build / deploy
+```cmd
+npm run build
+npm run preview
 ```
+Upload the contents of `dist/` to Netlify (or configure Netlify to build the repo with `npm run build` and publish `dist`). The deployed page must use HTTPS to access the camera.
 
-Open the Vite local URL, select the ONNX model, press **Start camera**, grant permission, then press **Scan Scene**. Use **Stop** to close the camera stream.
-
-## Model expectations
-
-The current decoder is written for a YOLOv8-style COCO detection output with 80 classes and a 640 × 640 RGB float input. The expected output is commonly shaped 84 × 8400 or 8400 × 84, with box values followed by class scores. Different exports, model versions, preprocessing requirements, or output layouts may not work without adapting and validating the decoder. The model is selected by the user at runtime; model weights are not bundled.
-
-## What happens during a scan
-
-1. The app captures the current camera frame.
-2. It resizes/pads the frame to 640 × 640 and prepares RGB float input.
-3. The selected ONNX model runs in the browser through ONNX Runtime Web.
-4. Detection boxes are decoded, filtered by confidence, and duplicate same-class boxes are suppressed with a simple IoU threshold.
-5. Detected objects are grouped by image position into left, centre, and right zones.
-6. A concise text summary is displayed and, when the speech cooldown permits, spoken through browser speech synthesis.
-
-## Hosting
-
-Build with `npm run build`. The generated `dist/` directory can be deployed as a static site to Netlify or another static hosting service. Use HTTPS so mobile browsers can grant camera access. Do not upload API keys or private credentials; this app currently does not require a backend API key.
-
-## Known limitations
-
-- Image-position zones are not physical directions in all camera orientations.
-- No distance, depth, collision, stairs, drop-off, or safe-route estimation is implemented.
-- Detection depends on model quality, lighting, camera view, and runtime/browser support.
-- Browser speech availability and voice selection vary by device.
-- The included unit tests do not validate camera behavior, model accuracy, or real-device accessibility.
-- This is not a certified mobility aid and must not be relied on as the sole means of safe navigation.
+## QA checklist before demo
+- `npm test` passes.
+- `npm run build` succeeds.
+- Test camera permission allow/deny and camera stop/restart on target Android phone.
+- Test one hand, closed hands, both open hands, hands leaving frame, fast motion, low light, and cooldown behavior.
+- Test model loading failure, correct model load, no detections, multiple detections, repeated scans, voice unavailable, and browser background/foreground.
+- Confirm gesture only invokes one scan per hold and manual button remains functional.
+- Do not test while walking near traffic, stairs, curbs, or other hazards. Prototype must not be used as sole mobility support.

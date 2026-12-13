@@ -1,25 +1,24 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#101820" />
-  <meta name="description" content="A phone-based visual assistance prototype with button-triggered scene descriptions." />
-  <title>Blind Navigator</title>
-  <link rel="stylesheet" href="/src/style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="Blind Navigator phone-based scene description prototype with a deliberate two-open-hand gesture scan trigger.">
+  <title>Blind Navigator — Version 1.1</title>
 </head>
 <body>
   <main class="app-shell">
     <header class="topbar">
       <div class="brand-mark" aria-hidden="true">BN</div>
       <div><p class="eyebrow">PHONE-BASED VISUAL ASSISTANCE</p><h1>Blind Navigator</h1></div>
-      <span class="version">v1.0.0</span>
+      <span class="version">v1.1.0 · Gesture scan</span>
     </header>
 
     <section class="intro panel">
-      <div><p class="eyebrow">ON-DEMAND SCENE DESCRIPTION</p><h2>Look around. Tap Scan Scene. Listen.</h2>
-      <p class="muted">Start the camera and tap Scan Scene whenever you want a description of the current view.</p></div>
-      <div class="privacy-note"><span class="privacy-dot"></span> Camera processing stays in this browser</div>
+      <div><p class="eyebrow">ON-DEMAND SCENE DESCRIPTION</p><h2>Raise both open hands to scan.</h2>
+      <p class="muted">Start the camera. Hold two open palms in view for a short, deliberate gesture to request a scene description. The Scan Scene button remains available as a fallback.</p></div>
+      <div class="privacy-note"><span class="privacy-dot"></span> Browser-based processing · no intentional frame upload</div>
     </section>
 
     <section class="workspace">
@@ -28,7 +27,7 @@
         <div class="camera-frame" id="cameraFrame">
           <video id="camera" autoplay muted playsinline></video>
           <canvas id="overlay"></canvas>
-          <div id="cameraPlaceholder" class="camera-placeholder"><div class="camera-icon">◎</div><strong>Camera is not running</strong><span>Start the camera to begin viewing the scene.</span></div>
+          <div id="cameraPlaceholder" class="camera-placeholder"><div class="camera-icon">◎</div><strong>Camera is not running</strong><span>Start camera to enable gesture recognition.</span></div>
           <div class="zone-labels" aria-hidden="true"><span>LEFT</span><span>CENTRE</span><span>RIGHT</span></div>
         </div>
         <div class="controls">
@@ -37,24 +36,27 @@
           <button id="stopButton" class="button secondary" disabled>Stop</button>
           <button id="voiceButton" class="button ghost">Test voice</button>
         </div>
-        <p id="runtimeMessage" class="runtime-message" role="status">Load a YOLOv8n COCO ONNX model, then start the camera.</p>
+        <div class="gesture-meter" aria-label="Gesture hold progress"><div id="gestureProgress"></div></div>
+        <p id="gestureStatus" class="runtime-message" role="status">Gesture detector is not running.</p>
+        <p id="runtimeMessage" class="runtime-message" role="status">Choose a compatible YOLO ONNX model, then start the camera.</p>
       </div>
 
       <aside class="side-column">
         <section class="panel gesture-panel">
-          <p class="eyebrow">SCAN CONTROL</p><div class="gesture-state"><span class="indicator"></span><strong>Manual scan mode</strong></div>
-          <p class="muted small">Scanning happens only when you press the Scan Scene button. No automatic gesture trigger is used.</p>
+          <p class="eyebrow">GESTURE SCAN CONTROL</p><div class="gesture-state"><span id="gestureIndicator" class="indicator"></span><strong id="gestureStateText">Waiting for camera</strong></div>
+          <p class="muted small">Trigger: two detected hands, both palms open, held continuously for 900 ms. A 4-second cooldown prevents repeated accidental scans. Gesture recognition is a scan command only; it does not infer a safe route.</p>
+          <p class="tiny muted">Hands may be missed due to lighting, framing, motion, or camera quality. Button scan is always available.</p>
         </section>
         <section class="panel model-panel">
-          <p class="eyebrow">OBJECT DETECTION MODEL</p><h2>YOLOv8n · COCO</h2>
-          <p class="muted small">Select a YOLOv8n model exported to ONNX with 80 COCO classes. The model runs locally in your browser.</p>
-          <label class="file-button" for="modelFile">Choose ONNX model</label><input id="modelFile" type="file" accept=".onnx,application/octet-stream" />
+          <p class="eyebrow">OBJECT DETECTION MODEL</p><h2>YOLOv8n · COCO (compatible export)</h2>
+          <p class="muted small">Select a YOLO ONNX file with 80 COCO classes, 640×640 RGB input and a supported raw output layout.</p>
+          <label class="file-button" for="modelFile">Choose ONNX model</label><input id="modelFile" type="file" accept=".onnx,application/octet-stream">
           <p id="modelStatus" class="model-status">No model loaded</p>
-          <p class="tiny muted">Model weights are not bundled in this ZIP. See SETUP.md for the exact export command.</p>
+          <p class="tiny muted">Weights are not bundled. See SETUP.md. Incompatible model exports may require decoder changes.</p>
         </section>
         <section class="panel summary-panel">
           <p class="eyebrow">LAST SCENE SUMMARY</p><h2 id="summaryHeading">No scan yet</h2>
-          <p id="sceneSummary" class="muted small">Your scene description will appear here after you scan.</p>
+          <p id="sceneSummary" class="muted small">Scene description appears after a manual or gesture-triggered scan.</p>
           <div class="summary-stats"><div><strong id="objectCount">0</strong><span>Objects</span></div><div><strong id="personCount">0</strong><span>People</span></div><div><strong id="scanCount">0</strong><span>Scans</span></div></div>
         </section>
       </aside>
@@ -64,8 +66,7 @@
       <div class="section-heading"><div><p class="eyebrow">DETECTION BREAKDOWN</p><h2>What the camera identified</h2></div><span class="muted tiny">COCO labels</span></div>
       <div id="detectionList" class="detection-list"><p class="muted small">No objects detected yet.</p></div>
     </section>
-
-    <footer><p>Blind Navigator · Software prototype · Version 1 (Manual Scan)</p><p>Not a certified mobility aid. Always use established mobility tools and safe travel practices.</p></footer>
+    <footer><p>Blind Navigator · Software prototype · Version 1.1 (Gesture Scan)</p><p>Not a certified mobility aid. Do not use as a substitute for a cane, guide dog, mobility training, or safe travel practices.</p></footer>
   </main>
   <script type="module" src="/src/main.js"></script>
 </body>

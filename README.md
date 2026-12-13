@@ -1,32 +1,33 @@
-# Blind Navigator — Version 1 (Manual Scan)
+# Blind Navigator — Version 1.1 (Gesture Scan)
 
-A phone-only visual assistance prototype. The user starts the phone camera and presses **Scan Scene** to request an on-demand description of the current view. The app uses a locally selected YOLOv8n/COCO ONNX object-detection model in the browser, groups recognised objects into left, centre and right image zones, displays detections, and reads a short scene summary using browser speech synthesis.
+Phone-only browser prototype for on-demand visual scene description. Version 1.1 adds a deliberate two-open-palm gesture as a scan trigger, while preserving the manual Scan Scene button as a fallback.
 
 ## Features
-- Smartphone camera input; no external hardware or sensors.
-- Manual **Scan Scene** button; no hand-gesture detection or gesture-triggered scan.
-- YOLO ONNX object detection in the browser.
-- Left / centre / right image-position grouping.
-- Detection list, confidence scores, and visual bounding boxes.
-- On-demand spoken scene summary and voice test.
-- Camera processing and inference are intended to run in the browser; the app does not intentionally upload camera frames.
+- Phone camera access through browser `getUserMedia`; no external sensors or hardware.
+- MediaPipe Hand Landmarker detects up to two hands in the browser.
+- Gesture heuristic: both hands detected and each appears open; held for 900 ms before one scan is requested.
+- 4-second trigger cooldown to reduce repeat scans.
+- Manual Scan Scene button remains available.
+- YOLO-style ONNX object detection, confidence filtering and basic same-class NMS.
+- Left/centre/right image-zone summary and browser speech synthesis.
+- Static Vite app suitable for Netlify deployment.
 
-## Run locally
+## Important caveat
+The hand-open test is a simple landmark heuristic, not a trained gesture classifier. It can false-trigger or miss gestures under varied hand poses, lighting, occlusion and camera framing. This is a scan-control gesture only, not a navigation or obstacle-avoidance signal.
 
-1. Install Node.js (18+ recommended).
-2. In this project folder run `npm install`.
-3. Run `npm run dev` and open the local URL printed by Vite.
-4. Choose a compatible YOLOv8n COCO ONNX model using **Choose ONNX model**.
-5. Start the camera, grant camera permission, and press **Scan Scene**.
+## Setup
+See `SETUP.md`. Model weights are not bundled; user selects a compatible ONNX file at runtime. Camera requires HTTPS or localhost. The app loads MediaPipe assets and ONNX Runtime from CDNs on first use.
 
-Camera access generally requires HTTPS or localhost. Model weights are not included in this repository; see `SETUP.md` for model expectations and deployment notes.
+## Commands
+```bash
+npm install
+npm test
+npm run build
+npm run dev
+npm run preview
+```
 
-## Limitations and safety
+Deploy the generated `dist/` folder to Netlify or any static host with HTTPS.
 
-This is an experimental scene-description prototype, not a certified mobility aid. It does not measure distance, detect all hazards, predict collisions, identify a safe route, or guarantee that any direction is clear. Object detection can miss objects or misclassify the scene. Do not rely on it as a replacement for a cane, guide dog, established mobility skills, or other safety practices.
-
-## Development
-
-- `npm test` — run the included unit tests.
-- `npm run build` — create the production build in `dist/`.
-- `npm run preview` — preview the production build locally.
+## Safety / limitations
+This is an experimental scene-description prototype, not a certified mobility aid. It does not estimate real-world distance, detect all hazards, measure depth, identify stairs/drop-offs, predict collisions, or determine a safe path. Object detection can miss or mislabel things. Do not rely on it as the sole means of mobility; use established mobility tools and safety practices. The tests are unit tests and do not replace real-device testing, model compatibility checks, accessibility review, or user testing.
